@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Celestial Study</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0e0c1a;
+    --parchment: #f5f0e8;
+    --gold: #c9a84c;
+    --gold-light: #e8d5a3;
+    --gold-dim: #7a6030;
+    --muted: #6b6480;
+    --surface: #1a1630;
+    --surface2: #221e3a;
+    --accent: #7b6fa0;
+    --correct: #4a9e6b;
+    --wrong: #9e4a4a;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--ink);
+    color: var(--parchment);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 18px;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  /* Star field */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 42% 8%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 70% 15%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 88% 35%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 25% 55%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 72%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 5% 80%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 92% 88%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 35% 90%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 78% 50%, rgba(255,255,255,0.35) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 0 0 80px; min-height: 100dvh; }
+
+  /* NAV */
+  nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 480px;
+    background: var(--surface);
+    border-top: 1px solid rgba(201,168,76,0.2);
+    display: flex;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1; padding: 12px 4px 10px;
+    background: none; border: none; color: var(--muted);
+    font-family: 'Cinzel', serif; font-size: 9px; letter-spacing: 0.08em;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--gold); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* SCREENS */
+  .screen { display: none; padding: 24px 20px 16px; animation: fadeIn 0.3s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* HEADER */
+  .screen-header { text-align: center; margin-bottom: 28px; }
+  .screen-header h1 { font-family: 'Cinzel', serif; font-size: 22px; color: var(--gold); letter-spacing: 0.06em; font-weight: 400; }
+  .screen-header p { font-size: 14px; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+  /* HOME */
+  .home-glyph { text-align: center; font-size: 64px; margin: 32px 0 8px; line-height: 1; }
+  .home-title { text-align: center; font-family: 'Cinzel', serif; font-size: 28px; color: var(--gold); letter-spacing: 0.1em; font-weight: 400; }
+  .home-sub { text-align: center; font-size: 15px; color: var(--muted); margin-top: 6px; font-style: italic; }
+  .stat-row { display: flex; gap: 12px; margin: 32px 0; }
+  .stat-card {
+    flex: 1; background: var(--surface); border: 1px solid rgba(201,168,76,0.15);
+    border-radius: var(--radius); padding: 16px 12px; text-align: center;
+  }
+  .stat-card .num { font-family: 'Cinzel', serif; font-size: 28px; color: var(--gold); font-weight: 600; }
+  .stat-card .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+  .mode-card {
+    background: var(--surface); border: 1px solid rgba(201,168,76,0.15);
+    border-radius: var(--radius); padding: 20px 16px;
+    cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    text-align: center;
+  }
+  .mode-card:active { background: var(--surface2); border-color: var(--gold-dim); }
+  .mode-card .icon { font-size: 28px; margin-bottom: 8px; }
+  .mode-card .title { font-family: 'Cinzel', serif; font-size: 12px; color: var(--gold); letter-spacing: 0.06em; }
+  .mode-card .desc { font-size: 12px; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+  /* FILTER BAR */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .filter-btn {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    border: 1px solid rgba(201,168,76,0.25); background: transparent;
+    color: var(--muted); font-family: 'Crimson Pro', serif; font-size: 14px;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .filter-btn.active { background: var(--gold-dim); border-color: var(--gold); color: var(--parchment); }
+
+  /* FLASHCARD */
+  .card-counter { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .flashcard-wrap { perspective: 1000px; margin-bottom: 20px; }
+  .flashcard {
+    width: 100%; min-height: 220px; position: relative;
+    transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+    cursor: pointer;
+  }
+  .flashcard.flipped { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    background: var(--surface);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: var(--radius);
+    backface-visibility: hidden;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 28px 24px; text-align: center;
+  }
+  .card-face.back { transform: rotateY(180deg); background: var(--surface2); border-color: rgba(201,168,76,0.3); }
+  .card-tag {
+    position: absolute; top: 12px; left: 12px;
+    font-size: 10px; color: var(--gold-dim); text-transform: uppercase; letter-spacing: 0.1em;
+    font-family: 'Cinzel', serif;
+  }
+  .card-hint { position: absolute; bottom: 12px; right: 0; left: 0; text-align: center; font-size: 11px; color: var(--muted); font-style: italic; }
+  .card-glyph { font-size: 48px; margin-bottom: 12px; line-height: 1; }
+  .card-question { font-size: 18px; color: var(--parchment); line-height: 1.5; }
+  .card-answer { font-size: 17px; color: var(--gold-light); line-height: 1.6; }
+  .card-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; font-family: 'Cinzel', serif; }
+
+  .card-actions { display: flex; gap: 12px; margin-bottom: 20px; }
+  .card-btn {
+    flex: 1; padding: 14px; border-radius: var(--radius); border: none;
+    font-family: 'Cinzel', serif; font-size: 12px; letter-spacing: 0.06em;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .card-btn:active { opacity: 0.7; }
+  .card-btn.skip { background: var(--surface2); color: var(--muted); border: 1px solid rgba(255,255,255,0.08); }
+  .card-btn.knew { background: var(--gold-dim); color: var(--parchment); }
+  .card-btn.next { background: var(--accent); color: var(--parchment); }
+
+  .progress-bar-wrap { background: var(--surface); border-radius: 4px; height: 4px; margin-bottom: 8px; }
+  .progress-bar { height: 4px; border-radius: 4px; background: var(--gold); transition: width 0.4s ease; }
+
+  /* QUIZ */
+  .quiz-question-text {
+    font-size: 19px; color: var(--parchment); line-height: 1.6;
+    text-align: center; margin: 20px 0 28px;
+    min-height: 80px; display: flex; align-items: center; justify-content: center;
+  }
+  .quiz-glyph { font-size: 52px; display: block; margin-bottom: 12px; text-align: center; }
+  .options-grid { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    width: 100%; padding: 16px 18px; border-radius: var(--radius);
+    border: 1px solid rgba(201,168,76,0.2);
+    background: var(--surface); color: var(--parchment);
+    font-family: 'Crimson Pro', serif; font-size: 16px;
+    text-align: left; cursor: pointer; transition: all 0.2s;
+    line-height: 1.4;
+  }
+  .option-btn:active { background: var(--surface2); }
+  .option-btn.correct { background: rgba(74,158,107,0.2); border-color: var(--correct); color: #7ed4a0; }
+  .option-btn.wrong { background: rgba(158,74,74,0.2); border-color: var(--wrong); color: #d47e7e; }
+  .option-btn:disabled { cursor: default; }
+  .quiz-feedback {
+    text-align: center; padding: 14px; border-radius: var(--radius);
+    font-size: 15px; margin-top: 16px; display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: rgba(74,158,107,0.15); color: #7ed4a0; }
+  .quiz-feedback.wrong { background: rgba(158,74,74,0.15); color: #d47e7e; }
+  .quiz-next-btn {
+    width: 100%; margin-top: 16px; padding: 15px;
+    background: var(--gold-dim); color: var(--parchment);
+    border: none; border-radius: var(--radius);
+    font-family: 'Cinzel', serif; font-size: 13px; letter-spacing: 0.06em;
+    cursor: pointer; display: none;
+  }
+  .quiz-next-btn.show { display: block; }
+  .score-display { text-align: center; margin-bottom: 20px; }
+  .score-display .score-num { font-family: 'Cinzel', serif; font-size: 48px; color: var(--gold); }
+  .score-display .score-lbl { font-size: 14px; color: var(--muted); font-style: italic; }
+
+  /* GLOSSARY */
+  .glossary-search {
+    width: 100%; padding: 12px 16px; border-radius: var(--radius);
+    border: 1px solid rgba(201,168,76,0.2); background: var(--surface);
+    color: var(--parchment); font-family: 'Crimson Pro', serif; font-size: 16px;
+    margin-bottom: 16px; outline: none;
+  }
+  .glossary-search:focus { border-color: var(--gold-dim); }
+  .glossary-section { margin-bottom: 24px; }
+  .glossary-section-title { font-family: 'Cinzel', serif; font-size: 11px; color: var(--gold-dim); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid rgba(201,168,76,0.15); }
+  .glossary-item { padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: flex-start; gap: 12px; }
+  .glossary-glyph { font-size: 22px; min-width: 32px; text-align: center; line-height: 1.3; }
+  .glossary-name { font-family: 'Cinzel', serif; font-size: 14px; color: var(--gold-light); font-weight: 400; }
+  .glossary-desc { font-size: 14px; color: var(--muted); font-style: italic; margin-top: 2px; line-height: 1.5; }
+
+  /* PROGRESS SCREEN */
+  .progress-section { margin-bottom: 24px; }
+  .progress-section h3 { font-family: 'Cinzel', serif; font-size: 13px; color: var(--gold-dim); letter-spacing: 0.08em; margin-bottom: 12px; }
+  .mastery-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .mastery-label { font-size: 14px; color: var(--parchment); min-width: 110px; }
+  .mastery-bar-wrap { flex: 1; height: 6px; background: var(--surface); border-radius: 3px; }
+  .mastery-bar { height: 6px; border-radius: 3px; background: var(--gold); }
+  .mastery-pct { font-size: 12px; color: var(--muted); min-width: 32px; text-align: right; }
+
+  /* SESSION COMPLETE */
+  .session-complete { text-align: center; padding: 40px 20px; }
+  .session-complete .big-glyph { font-size: 72px; }
+  .session-complete h2 { font-family: 'Cinzel', serif; font-size: 24px; color: var(--gold); margin: 16px 0 8px; }
+  .session-complete p { color: var(--muted); font-style: italic; font-size: 16px; }
+  .session-complete .stats { display: flex; gap: 16px; justify-content: center; margin: 24px 0; }
+  .session-complete .stat { text-align: center; }
+  .session-complete .stat .n { font-family: 'Cinzel', serif; font-size: 32px; color: var(--gold-light); }
+  .session-complete .stat .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+  .restart-btn {
+    padding: 14px 32px; background: var(--gold-dim); color: var(--parchment);
+    border: none; border-radius: var(--radius); font-family: 'Cinzel', serif;
+    font-size: 13px; letter-spacing: 0.07em; cursor: pointer; margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="home-glyph">✦</div>
+  <div class="home-title">Celestial Study</div>
+  <div class="home-sub">An astrology learning companion</div>
+  <div class="stat-row">
+    <div class="stat-card"><div class="num" id="stat-cards">89</div><div class="lbl">Cards</div></div>
+    <div class="stat-card"><div class="num" id="stat-known">0</div><div class="lbl">Mastered</div></div>
+    <div class="stat-card"><div class="num" id="stat-streak">0</div><div class="lbl">Streak</div></div>
+  </div>
+  <div class="mode-grid">
+    <div class="mode-card" onclick="startFlashcards()">
+      <div class="icon">🃏</div>
+      <div class="title">Flashcards</div>
+      <div class="desc">Review all cards</div>
+    </div>
+    <div class="mode-card" onclick="startQuiz()">
+      <div class="icon">⚡</div>
+      <div class="title">Quiz</div>
+      <div class="desc">Test your knowledge</div>
+    </div>
+    <div class="mode-card" onclick="showScreen('glossary')">
+      <div class="icon">📖</div>
+      <div class="title">Reference</div>
+      <div class="desc">Browse all symbols</div>
+    </div>
+    <div class="mode-card" onclick="showScreen('progress')">
+      <div class="icon">◉</div>
+      <div class="title">Progress</div>
+      <div class="desc">Track mastery</div>
+    </div>
+  </div>
+</div>
+
+<!-- FLASHCARDS -->
+<div id="screen-flashcards" class="screen">
+  <div class="screen-header">
+    <h1>Flashcards</h1>
+  </div>
+  <div class="filter-bar" id="fc-filters"></div>
+  <div class="card-counter" id="fc-counter">Card 1 of 89</div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="fc-progress" style="width:0%"></div></div>
+  <div style="height:12px"></div>
+  <div class="flashcard-wrap">
+    <div class="flashcard" id="flashcard" onclick="flipCard()">
+      <div class="card-face front">
+        <div class="card-tag" id="fc-tag"></div>
+        <div class="card-glyph" id="fc-glyph"></div>
+        <div class="card-question" id="fc-question"></div>
+        <div class="card-hint">tap to reveal</div>
+      </div>
+      <div class="card-face back">
+        <div class="card-tag">Answer</div>
+        <div class="card-label" id="fc-answer-label"></div>
+        <div class="card-answer" id="fc-answer"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card-actions" id="fc-actions" style="display:none">
+    <button class="card-btn skip" onclick="nextCard(false)">Still Learning</button>
+    <button class="card-btn knew" onclick="nextCard(true)">Got It ✓</button>
+  </div>
+  <div style="text-align:center">
+    <button class="card-btn next" style="padding:12px 28px;display:inline-block;flex:none" onclick="prevCard()">← Prev</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="screen-quiz" class="screen">
+  <div class="screen-header">
+    <h1>Quiz</h1>
+  </div>
+  <div class="filter-bar" id="quiz-filters"></div>
+  <div class="card-counter" id="quiz-counter">Question 1 of 10</div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="quiz-progress" style="width:0%"></div></div>
+  <div id="quiz-area">
+    <div class="quiz-question-text" id="quiz-q"></div>
+    <div class="options-grid" id="quiz-options"></div>
+    <div class="quiz-feedback" id="quiz-feedback"></div>
+    <button class="quiz-next-btn" id="quiz-next" onclick="nextQuizQ()">Continue →</button>
+  </div>
+  <div id="quiz-results" style="display:none">
+    <div class="score-display">
+      <div class="score-num" id="quiz-score-num">8/10</div>
+      <div class="score-lbl">questions correct</div>
+    </div>
+    <div class="session-complete">
+      <div class="big-glyph">✦</div>
+      <h2 id="quiz-result-title">Well done</h2>
+      <p id="quiz-result-msg">Keep studying and you'll master the stars.</p>
+      <button class="restart-btn" onclick="startQuiz()">Try Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- GLOSSARY / REFERENCE -->
+<div id="screen-glossary" class="screen">
+  <div class="screen-header">
+    <h1>Reference</h1>
+    <p>Signs, planets & their meanings</p>
+  </div>
+  <input class="glossary-search" id="glossary-search" placeholder="Search…" oninput="filterGlossary(this.value)">
+  <div id="glossary-content"></div>
+</div>
+
+<!-- PROGRESS -->
+<div id="screen-progress" class="screen">
+  <div class="screen-header">
+    <h1>Progress</h1>
+    <p>Your mastery by topic</p>
+  </div>
+  <div id="progress-content"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <button class="nav-btn active" onclick="showScreen('home')" id="nav-home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+    Home
+  </button>
+  <button class="nav-btn" onclick="startFlashcards()" id="nav-flashcards">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 5v14"/></svg>
+    Cards
+  </button>
+  <button class="nav-btn" onclick="startQuiz()" id="nav-quiz">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg>
+    Quiz
+  </button>
+  <button class="nav-btn" onclick="showScreen('glossary')" id="nav-glossary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+    Reference
+  </button>
+  <button class="nav-btn" onclick="showScreen('progress')" id="nav-progress">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    Progress
+  </button>
+</nav>
+
+</div>
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const CARDS = [
+  // Sign dates
+  {id:'s1', category:'Dates', front:'Aries Dates', back:'March 21 – April 19', glyph:'♈'},
+  {id:'s2', category:'Dates', front:'Taurus Dates', back:'April 20 – May 20', glyph:'♉'},
+  {id:'s3', category:'Dates', front:'Gemini Dates', back:'May 21 – June 20', glyph:'♊'},
+  {id:'s4', category:'Dates', front:'Cancer Dates', back:'June 21 – July 22', glyph:'♋'},
+  {id:'s5', category:'Dates', front:'Leo Dates', back:'July 23 – August 22', glyph:'♌'},
+  {id:'s6', category:'Dates', front:'Virgo Dates', back:'August 23 – September 22', glyph:'♍'},
+  {id:'s7', category:'Dates', front:'Libra Dates', back:'September 23 – October 22', glyph:'♎'},
+  {id:'s8', category:'Dates', front:'Scorpio Dates', back:'October 23 – November 21', glyph:'♏'},
+  {id:'s9', category:'Dates', front:'Sagittarius Dates', back:'November 22 – December 21', glyph:'♐'},
+  {id:'s10', category:'Dates', front:'Capricorn Dates', back:'December 22 – January 19', glyph:'♑'},
+  {id:'s11', category:'Dates', front:'Aquarius Dates', back:'January 20 – February 18', glyph:'♒'},
+  {id:'s12', category:'Dates', front:'Pisces Dates', back:'February 19 – March 20', glyph:'♓'},
+  // Glyphs — Signs
+  {id:'g1', category:'Glyphs', front:'Which sign is this?', back:'Aries', glyph:'♈'},
+  {id:'g2', category:'Glyphs', front:'Which sign is this?', back:'Taurus', glyph:'♉'},
+  {id:'g3', category:'Glyphs', front:'Which sign is this?', back:'Gemini', glyph:'♊'},
+  {id:'g4', category:'Glyphs', front:'Which sign is this?', back:'Cancer', glyph:'♋'},
+  {id:'g5', category:'Glyphs', front:'Which sign is this?', back:'Leo', glyph:'♌'},
+  {id:'g6', category:'Glyphs', front:'Which sign is this?', back:'Virgo', glyph:'♍'},
+  {id:'g7', category:'Glyphs', front:'Which sign is this?', back:'Libra', glyph:'♎'},
+  {id:'g8', category:'Glyphs', front:'Which sign is this?', back:'Scorpio', glyph:'♏'},
+  {id:'g9', category:'Glyphs', front:'Which sign is this?', back:'Sagittarius', glyph:'♐'},
+  {id:'g10', category:'Glyphs', front:'Which sign is this?', back:'Capricorn', glyph:'♑'},
+  {id:'g11', category:'Glyphs', front:'Which sign is this?', back:'Aquarius', glyph:'♒'},
+  {id:'g12', category:'Glyphs', front:'Which sign is this?', back:'Pisces', glyph:'♓'},
+  // Glyphs — Planets
+  {id:'gp1', category:'Glyphs', front:'Which planet is this?', back:'Sun', glyph:'☉'},
+  {id:'gp2', category:'Glyphs', front:'Which planet is this?', back:'Moon', glyph:'☽'},
+  {id:'gp3', category:'Glyphs', front:'Which planet is this?', back:'Mercury', glyph:'☿'},
+  {id:'gp4', category:'Glyphs', front:'Which planet is this?', back:'Venus', glyph:'♀'},
+  {id:'gp5', category:'Glyphs', front:'Which planet is this?', back:'Mars', glyph:'♂'},
+  {id:'gp6', category:'Glyphs', front:'Which planet is this?', back:'Jupiter', glyph:'♃'},
+  {id:'gp7', category:'Glyphs', front:'Which planet is this?', back:'Saturn', glyph:'♄'},
+  {id:'gp8', category:'Glyphs', front:'Which planet is this?', back:'Uranus', glyph:'⛢'},
+  {id:'gp9', category:'Glyphs', front:'Which planet is this?', back:'Neptune', glyph:'♆'},
+  {id:'gp10', category:'Glyphs', front:'Which planet is this?', back:'Pluto', glyph:'♇'},
+  // Traits
+  {id:'t1', category:'Traits', front:'Aries Traits', back:'Leader, direct, ambitious, enjoys competition', glyph:'♈'},
+  {id:'t2', category:'Traits', front:'Taurus Traits', back:'Practical, stubborn, experiences life through all five senses', glyph:'♉'},
+  {id:'t3', category:'Traits', front:'Gemini Traits', back:'Insatiably curious, communicative, flexible', glyph:'♊'},
+  {id:'t4', category:'Traits', front:'Cancer Traits', back:'Deeply emotional, connected to intuition, nurturer with hard shell', glyph:'♋'},
+  {id:'t5', category:'Traits', front:'Leo Traits', back:'Passionate, loyal, creative, playful', glyph:'♌'},
+  {id:'t6', category:'Traits', front:'Virgo Traits', back:'Service oriented, organized, practical, can create systems', glyph:'♍'},
+  {id:'t7', category:'Traits', front:'Libra Traits', back:'Craves balance, collaborative, diplomatic', glyph:'♎'},
+  {id:'t8', category:'Traits', front:'Scorpio Traits', back:'Intense, powerful', glyph:'♏'},
+  {id:'t9', category:'Traits', front:'Sagittarius Traits', back:'Big and expansive scale, eternal quest to grow', glyph:'♐'},
+  {id:'t10', category:'Traits', front:'Capricorn Traits', back:'Ambitious, wise, destined for success', glyph:'♑'},
+  {id:'t11', category:'Traits', front:'Aquarius Traits', back:'Natural rebel, here for making humanity better', glyph:'♒'},
+  {id:'t12', category:'Traits', front:'Pisces Traits', back:'Dreamer, believer, most intuitive, sensitive', glyph:'♓'},
+  // Elements
+  {id:'e1', category:'Elements', front:'Fire signs & traits', back:'Aries, Leo, Sagittarius — passionate, impulsive, creative, courageous, confident, outspoken', glyph:'🔥'},
+  {id:'e2', category:'Elements', front:'Earth signs & traits', back:'Taurus, Virgo, Capricorn — dependable, practical, goal-oriented, grounded, appreciate material things', glyph:'🌿'},
+  {id:'e3', category:'Elements', front:'Air signs & traits', back:'Gemini, Libra, Aquarius — intellectual, communicative, social, curious, free spirited', glyph:'💨'},
+  {id:'e4', category:'Elements', front:'Water signs & traits', back:'Cancer, Scorpio, Pisces — intuitive, nurturing, perceptive, sensitive, private, connected to home', glyph:'🌊'},
+  {id:'e5', category:'Elements', front:'Positive polarity elements & signs', back:'Fire & Air — Aries, Gemini, Leo, Libra, Sagittarius, Aquarius', glyph:'☀'},
+  {id:'e6', category:'Elements', front:'Negative polarity elements & signs', back:'Water & Earth — Taurus, Cancer, Virgo, Scorpio, Capricorn, Pisces', glyph:'🌙'},
+  // Axes
+  {id:'ax1', category:'Axes', front:'Aries / Libra axis', back:'Positive polarity: self vs other — autonomy & compromise', glyph:'♈♎'},
+  {id:'ax2', category:'Axes', front:'Taurus / Scorpio axis', back:'Negative polarity: form vs transformation — values & acquiring wealth', glyph:'♉♏'},
+  {id:'ax3', category:'Axes', front:'Gemini / Sagittarius axis', back:'Positive polarity: lower mind vs higher mind — searching for knowledge & truth', glyph:'♊♐'},
+  {id:'ax4', category:'Axes', front:'Cancer / Capricorn axis', back:'Negative polarity: private vs public — inner world and outward status', glyph:'♋♑'},
+  {id:'ax5', category:'Axes', front:'Leo / Aquarius axis', back:'Positive polarity: personal vs impersonal — creativity & expression', glyph:'♌♒'},
+  {id:'ax6', category:'Axes', front:'Virgo / Pisces axis', back:'Negative polarity: physical health vs spiritual health — how to be of service', glyph:'♍♓'},
+  // Modalities
+  {id:'m1', category:'Modalities', front:'Cardinal signs', back:'Aries, Cancer, Libra, Capricorn — initiators, ambitious, opportunistic, strong leaders', glyph:'✦'},
+  {id:'m2', category:'Modalities', front:'Fixed signs', back:'Taurus, Leo, Scorpio, Aquarius — doers, deterministic, purposeful, dependable', glyph:'◆'},
+  {id:'m3', category:'Modalities', front:'Mutable signs', back:'Gemini, Virgo, Sagittarius, Pisces — chameleons, versatile, adaptable, personable', glyph:'◇'},
+  {id:'m4', category:'Modalities', front:'Aries — modality, season & phase', back:'Cardinal · Spring · Starter', glyph:'♈'},
+  {id:'m5', category:'Modalities', front:'Taurus — modality, season & phase', back:'Fixed · Spring · Middle', glyph:'♉'},
+  {id:'m6', category:'Modalities', front:'Gemini — modality, season & phase', back:'Mutable · Spring · End', glyph:'♊'},
+  {id:'m7', category:'Modalities', front:'Cancer — modality, season & phase', back:'Cardinal · Summer · Starter', glyph:'♋'},
+  {id:'m8', category:'Modalities', front:'Leo — modality, season & phase', back:'Fixed · Summer · Middle', glyph:'♌'},
+  {id:'m9', category:'Modalities', front:'Virgo — modality, season & phase', back:'Mutable · Summer · End', glyph:'♍'},
+  {id:'m10', category:'Modalities', front:'Libra — modality, season & phase', back:'Cardinal · Fall · Starter', glyph:'♎'},
+  {id:'m11', category:'Modalities', front:'Scorpio — modality, season & phase', back:'Fixed · Fall · Middle', glyph:'♏'},
+  {id:'m12', category:'Modalities', front:'Sagittarius — modality, season & phase', back:'Mutable · Fall · End', glyph:'♐'},
+  {id:'m13', category:'Modalities', front:'Capricorn — modality, season & phase', back:'Cardinal · Winter · Starter', glyph:'♑'},
+  {id:'m14', category:'Modalities', front:'Aquarius — modality, season & phase', back:'Fixed · Winter · Middle', glyph:'♒'},
+  {id:'m15', category:'Modalities', front:'Pisces — modality, season & phase', back:'Mutable · Winter · End', glyph:'♓'},
+  // Orientations
+  {id:'o1', category:'Orientations', front:'Personal signs & houses', back:'Aries, Taurus, Gemini, Cancer — houses 1–4', glyph:'◎'},
+  {id:'o2', category:'Orientations', front:'Personal sign traits', back:'Pre-moral, focused on immediate needs, instinctual, independent, self-motivated', glyph:'◎'},
+  {id:'o3', category:'Orientations', front:'Social signs & houses', back:'Leo, Virgo, Libra, Scorpio — houses 5–8', glyph:'◉'},
+  {id:'o4', category:'Orientations', front:'Social sign traits', back:'Moral, strong desire to relate with others, concerned about place in society, compromising and accepting', glyph:'◉'},
+  {id:'o5', category:'Orientations', front:'Transpersonal signs & houses', back:'Sagittarius, Capricorn, Aquarius, Pisces — houses 9–12', glyph:'✦'},
+  {id:'o6', category:'Orientations', front:'Transpersonal sign traits', back:'Interested in relationship with the universe, concerned with highest ethics, connected to the world as a whole', glyph:'✦'},
+  // Planets
+  {id:'p1', category:'Planets', front:'Sun', back:'Life force and self expression', glyph:'☉'},
+  {id:'p2', category:'Planets', front:'Moon', back:'Inner world and emotional body', glyph:'☽'},
+  {id:'p3', category:'Planets', front:'Mercury', back:'Mental patterns, thought process & communication', glyph:'☿'},
+  {id:'p4', category:'Planets', front:'Venus', back:'What one values and how they want to feel loved', glyph:'♀'},
+  {id:'p5', category:'Planets', front:'Mars', back:'Planet of action, passion and drive', glyph:'♂'},
+  {id:'p6', category:'Planets', front:'Jupiter', back:'Social planet — themes related to society and collective consciousness', glyph:'♃'},
+  {id:'p7', category:'Planets', front:'Saturn', back:'Social planet — structure, discipline and collective lessons', glyph:'♄'},
+  {id:'p8', category:'Planets', front:'Uranus', back:'Planet of revolution — how one expresses their uniqueness', glyph:'⛢'},
+  {id:'p9', category:'Planets', front:'Neptune', back:'Connection to spirituality', glyph:'♆'},
+  {id:'p10', category:'Planets', front:'Pluto', back:'Most powerful planet — represents transformation', glyph:'♇'},
+  {id:'p11', category:'Planets', front:'Luminaries', back:'Sun and Moon — most abundant sources of life on Earth, rule day and night', glyph:'☉☽'},
+  {id:'p12', category:'Planets', front:'Inner planets', back:'Mercury, Venus, Mars — closest to Earth; represent psychological approach to interpersonal interactions', glyph:'☿♀♂'},
+  {id:'p13', category:'Planets', front:'Social planets', back:'Jupiter and Saturn — most distant planets visible to naked eye; themes of society and collective consciousness', glyph:'♃♄'},
+  {id:'p14', category:'Planets', front:'Outer planets', back:'Uranus, Neptune, Pluto — farthest from Earth; define larger life themes experienced by generations', glyph:'⛢♆♇'},
+];
+
+const CATEGORIES = ['All', ...new Set(CARDS.map(c => c.category))];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let state = {
+  known: new Set(JSON.parse(localStorage.getItem('known') || '[]')),
+  streak: parseInt(localStorage.getItem('streak') || '0'),
+  fcCategory: 'All',
+  fcDeck: [],
+  fcIndex: 0,
+  fcFlipped: false,
+  quizCategory: 'All',
+  quizDeck: [],
+  quizIndex: 0,
+  quizCorrect: 0,
+  quizAnswered: false,
+};
+
+function saveState() {
+  localStorage.setItem('known', JSON.stringify([...state.known]));
+  localStorage.setItem('streak', state.streak);
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  const nb = document.getElementById('nav-' + name);
+  if (nb) nb.classList.add('active');
+  if (name === 'glossary') renderGlossary();
+  if (name === 'progress') renderProgress();
+  if (name === 'home') updateHomeStats();
+}
+
+function updateHomeStats() {
+  document.getElementById('stat-known').textContent = state.known.size;
+  document.getElementById('stat-streak').textContent = state.streak;
+  document.getElementById('stat-cards').textContent = CARDS.length;
+}
+
+// ── FLASHCARDS ────────────────────────────────────────────────────────────────
+function buildFilterBar(containerId, activeVal, onSelect) {
+  const bar = document.getElementById(containerId);
+  bar.innerHTML = '';
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn' + (cat === activeVal ? ' active' : '');
+    btn.textContent = cat;
+    btn.onclick = () => onSelect(cat);
+    bar.appendChild(btn);
+  });
+}
+
+function startFlashcards(category) {
+  if (category) state.fcCategory = category;
+  state.fcDeck = shuffle(state.fcCategory === 'All' ? [...CARDS] : CARDS.filter(c => c.category === state.fcCategory));
+  state.fcIndex = 0;
+  state.fcFlipped = false;
+  buildFilterBar('fc-filters', state.fcCategory, cat => startFlashcards(cat));
+  showScreen('flashcards');
+  renderCard();
+}
+
+function renderCard() {
+  const card = state.fcDeck[state.fcIndex];
+  const total = state.fcDeck.length;
+  document.getElementById('fc-counter').textContent = `Card ${state.fcIndex + 1} of ${total}`;
+  document.getElementById('fc-progress').style.width = ((state.fcIndex / total) * 100) + '%';
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('flipped');
+  state.fcFlipped = false;
+  document.getElementById('fc-actions').style.display = 'none';
+  document.getElementById('fc-tag').textContent = card.category;
+  document.getElementById('fc-glyph').textContent = card.glyph || '';
+  document.getElementById('fc-question').textContent = card.front;
+  document.getElementById('fc-answer-label').textContent = card.front;
+  document.getElementById('fc-answer').textContent = card.back;
+}
+
+function flipCard() {
+  if (!state.fcFlipped) {
+    document.getElementById('flashcard').classList.add('flipped');
+    document.getElementById('fc-actions').style.display = 'flex';
+    state.fcFlipped = true;
+  }
+}
+
+function nextCard(knew) {
+  const card = state.fcDeck[state.fcIndex];
+  if (knew) {
+    state.known.add(card.id);
+    state.streak++;
+  } else {
+    state.streak = 0;
+  }
+  saveState();
+  if (state.fcIndex + 1 >= state.fcDeck.length) {
+    showSessionComplete();
+    return;
+  }
+  state.fcIndex++;
+  renderCard();
+}
+
+function prevCard() {
+  if (state.fcIndex > 0) { state.fcIndex--; renderCard(); }
+}
+
+function showSessionComplete() {
+  const screen = document.getElementById('screen-flashcards');
+  screen.innerHTML = `<div class="session-complete">
+    <div class="big-glyph">✦</div>
+    <h2>Session Complete</h2>
+    <p>You reviewed all ${state.fcDeck.length} cards in this set.</p>
+    <div class="stats">
+      <div class="stat"><div class="n">${state.known.size}</div><div class="l">Mastered</div></div>
+      <div class="stat"><div class="n">${state.streak}</div><div class="l">Streak</div></div>
+    </div>
+    <button class="restart-btn" onclick="startFlashcards()">Study Again</button>
+  </div>`;
+}
+
+// ── QUIZ ──────────────────────────────────────────────────────────────────────
+function startQuiz(category) {
+  if (category) state.quizCategory = category;
+  const pool = state.quizCategory === 'All' ? CARDS : CARDS.filter(c => c.category === state.quizCategory);
+  state.quizDeck = shuffle([...pool]).slice(0, Math.min(10, pool.length));
+  state.quizIndex = 0;
+  state.quizCorrect = 0;
+  state.quizAnswered = false;
+  buildFilterBar('quiz-filters', state.quizCategory, cat => startQuiz(cat));
+  document.getElementById('quiz-area').style.display = 'block';
+  document.getElementById('quiz-results').style.display = 'none';
+  showScreen('quiz');
+  renderQuizQ();
+}
+
+function renderQuizQ() {
+  const card = state.quizDeck[state.quizIndex];
+  const total = state.quizDeck.length;
+  document.getElementById('quiz-counter').textContent = `Question ${state.quizIndex + 1} of ${total}`;
+  document.getElementById('quiz-progress').style.width = (((state.quizIndex) / total) * 100) + '%';
+  state.quizAnswered = false;
+
+  // Question
+  const qEl = document.getElementById('quiz-q');
+  qEl.innerHTML = (card.glyph ? `<span class="quiz-glyph">${card.glyph}</span>` : '') + card.front;
+
+  // Generate wrong answers from same or nearby category
+  const samePool = CARDS.filter(c => c.id !== card.id && c.category === card.category);
+  const otherPool = CARDS.filter(c => c.id !== card.id && c.category !== card.category);
+  const wrongPool = samePool.length >= 3 ? samePool : [...samePool, ...otherPool];
+  const wrongs = shuffle(wrongPool).slice(0, 3).map(c => c.back);
+  const options = shuffle([card.back, ...wrongs]);
+
+  const optEl = document.getElementById('quiz-options');
+  optEl.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => answerQuiz(btn, opt, card.back);
+    optEl.appendChild(btn);
+  });
+
+  document.getElementById('quiz-feedback').className = 'quiz-feedback';
+  document.getElementById('quiz-next').className = 'quiz-next-btn';
+}
+
+function answerQuiz(btn, chosen, correct) {
+  if (state.quizAnswered) return;
+  state.quizAnswered = true;
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correct) b.classList.add('correct');
+  });
+  const fb = document.getElementById('quiz-feedback');
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    state.quizCorrect++;
+    fb.textContent = 'Correct ✓';
+    fb.className = 'quiz-feedback show correct';
+  } else {
+    btn.classList.add('wrong');
+    fb.textContent = `Not quite. The answer is: ${correct}`;
+    fb.className = 'quiz-feedback show wrong';
+  }
+  document.getElementById('quiz-next').className = 'quiz-next-btn show';
+}
+
+function nextQuizQ() {
+  state.quizIndex++;
+  if (state.quizIndex >= state.quizDeck.length) {
+    showQuizResults();
+    return;
+  }
+  renderQuizQ();
+}
+
+function showQuizResults() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('quiz-results').style.display = 'block';
+  const pct = Math.round((state.quizCorrect / state.quizDeck.length) * 100);
+  document.getElementById('quiz-score-num').textContent = `${state.quizCorrect}/${state.quizDeck.length}`;
+  let title = pct >= 80 ? 'Excellent work' : pct >= 60 ? 'Good effort' : 'Keep studying';
+  let msg = pct >= 80 ? 'The stars are aligning for you.' : pct >= 60 ? 'You\'re building a solid foundation.' : 'Every session brings you closer.';
+  document.getElementById('quiz-result-title').textContent = title;
+  document.getElementById('quiz-result-msg').textContent = msg;
+}
+
+// ── GLOSSARY ──────────────────────────────────────────────────────────────────
+const GLOSSARY = {
+  'Signs': [
+    {glyph:'♈', name:'Aries', desc:'March 21–Apr 19 · Fire · Cardinal · Leader, direct, ambitious'},
+    {glyph:'♉', name:'Taurus', desc:'Apr 20–May 20 · Earth · Fixed · Practical, stubborn, sensory'},
+    {glyph:'♊', name:'Gemini', desc:'May 21–Jun 20 · Air · Mutable · Curious, communicative, flexible'},
+    {glyph:'♋', name:'Cancer', desc:'Jun 21–Jul 22 · Water · Cardinal · Emotional, intuitive, nurturing'},
+    {glyph:'♌', name:'Leo', desc:'Jul 23–Aug 22 · Fire · Fixed · Passionate, loyal, creative'},
+    {glyph:'♍', name:'Virgo', desc:'Aug 23–Sep 22 · Earth · Mutable · Service, organized, practical'},
+    {glyph:'♎', name:'Libra', desc:'Sep 23–Oct 22 · Air · Cardinal · Balance, collaborative, diplomatic'},
+    {glyph:'♏', name:'Scorpio', desc:'Oct 23–Nov 21 · Water · Fixed · Intense, powerful, transformative'},
+    {glyph:'♐', name:'Sagittarius', desc:'Nov 22–Dec 21 · Fire · Mutable · Expansive, eternal quest to grow'},
+    {glyph:'♑', name:'Capricorn', desc:'Dec 22–Jan 19 · Earth · Cardinal · Ambitious, wise, destined for success'},
+    {glyph:'♒', name:'Aquarius', desc:'Jan 20–Feb 18 · Air · Fixed · Rebel, humanitarian, visionary'},
+    {glyph:'♓', name:'Pisces', desc:'Feb 19–Mar 20 · Water · Mutable · Dreamer, intuitive, sensitive'},
+  ],
+  'Planets': [
+    {glyph:'☉', name:'Sun', desc:'Life force and self expression · Luminary'},
+    {glyph:'☽', name:'Moon', desc:'Inner world and emotional body · Luminary'},
+    {glyph:'☿', name:'Mercury', desc:'Mental patterns, thought & communication · Inner planet'},
+    {glyph:'♀', name:'Venus', desc:'Values and how one wants to feel loved · Inner planet'},
+    {glyph:'♂', name:'Mars', desc:'Action, passion and drive · Inner planet'},
+    {glyph:'♃', name:'Jupiter', desc:'Society and collective consciousness · Social planet'},
+    {glyph:'♄', name:'Saturn', desc:'Structure, discipline, collective lessons · Social planet'},
+    {glyph:'⛢', name:'Uranus', desc:'Revolution — how one expresses uniqueness · Outer planet'},
+    {glyph:'♆', name:'Neptune', desc:'Connection to spirituality · Outer planet'},
+    {glyph:'♇', name:'Pluto', desc:'Transformation — most powerful planet · Outer planet'},
+  ]
+};
+
+let glossaryData = GLOSSARY;
+
+function renderGlossary(filter = '') {
+  const container = document.getElementById('glossary-content');
+  container.innerHTML = '';
+  const q = filter.toLowerCase();
+  Object.entries(glossaryData).forEach(([section, items]) => {
+    const filtered = items.filter(i => !q || i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q));
+    if (!filtered.length) return;
+    const sec = document.createElement('div');
+    sec.className = 'glossary-section';
+    sec.innerHTML = `<div class="glossary-section-title">${section}</div>`;
+    filtered.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'glossary-item';
+      row.innerHTML = `<div class="glossary-glyph">${item.glyph}</div><div><div class="glossary-name">${item.name}</div><div class="glossary-desc">${item.desc}</div></div>`;
+      sec.appendChild(row);
+    });
+    container.appendChild(sec);
+  });
+}
+
+function filterGlossary(val) { renderGlossary(val); }
+
+// ── PROGRESS ──────────────────────────────────────────────────────────────────
+function renderProgress() {
+  const container = document.getElementById('progress-content');
+  container.innerHTML = '';
+  const cats = CATEGORIES.filter(c => c !== 'All');
+  const sec = document.createElement('div');
+  sec.className = 'progress-section';
+  sec.innerHTML = '<h3>Mastery by Category</h3>';
+  cats.forEach(cat => {
+    const total = CARDS.filter(c => c.category === cat).length;
+    const known = CARDS.filter(c => c.category === cat && state.known.has(c.id)).length;
+    const pct = total ? Math.round((known / total) * 100) : 0;
+    const row = document.createElement('div');
+    row.className = 'mastery-row';
+    row.innerHTML = `<div class="mastery-label">${cat}</div><div class="mastery-bar-wrap"><div class="mastery-bar" style="width:${pct}%"></div></div><div class="mastery-pct">${pct}%</div>`;
+    sec.appendChild(row);
+  });
+  container.appendChild(sec);
+
+  const overall = CARDS.length ? Math.round((state.known.size / CARDS.length) * 100) : 0;
+  const summary = document.createElement('div');
+  summary.className = 'progress-section';
+  summary.innerHTML = `<h3>Overall</h3>
+    <div style="text-align:center;padding:20px 0">
+      <div style="font-family:'Cinzel',serif;font-size:48px;color:var(--gold)">${overall}%</div>
+      <div style="font-size:14px;color:var(--muted);font-style:italic">${state.known.size} of ${CARDS.length} cards mastered</div>
+    </div>`;
+  container.appendChild(summary);
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+updateHomeStats();
+</script>
+</body>
+</html>
